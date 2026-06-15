@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工单管理系统V2.0 - 产品原型演示 | 李轩</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; background: #F0F2F5; color: #333; }
+
+  /* ===== Top Nav ===== */
+  .top-nav {
+    position: fixed; top: 0; left: 0; right: 0; height: 56px;
+    background: #fff; border-bottom: 1px solid #E8E8E8;
+    display: flex; align-items: center; padding: 0 24px; z-index: 100;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .top-nav .logo { font-size: 16px; font-weight: 700; color: #2B579A; }
+  .top-nav .logo span { font-size: 11px; color: #999; font-weight: 400; margin-left: 8px; }
+  .top-nav .nav-links { display: flex; gap: 24px; margin-left: 40px; }
+  .top-nav .nav-links a {
+    font-size: 13px; color: #666; text-decoration: none; padding: 4px 0;
+    border-bottom: 2px solid transparent; transition: all 0.2s;
+  }
+  .top-nav .nav-links a:hover, .top-nav .nav-links a.active { color: #2B579A; border-bottom-color: #2B579A; }
+  .top-nav .user-info { margin-left: auto; font-size: 12px; color: #999; }
+  .top-nav .user-info .avatar {
+    width: 28px; height: 28px; border-radius: 50%; background: #2B579A;
+    color: #fff; display: inline-flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 600; margin-right: 6px; vertical-align: middle;
+  }
+
+  /* ===== Sidebar ===== */
+  .sidebar {
+    position: fixed; top: 56px; left: 0; bottom: 0; width: 200px;
+    background: #fff; border-right: 1px solid #E8E8E8; padding: 16px 0; z-index: 90;
+  }
+  .sidebar .menu-group { margin-bottom: 8px; }
+  .sidebar .menu-label { font-size: 11px; color: #999; padding: 8px 20px 4px; text-transform: uppercase; letter-spacing: 1px; }
+  .sidebar .menu-item {
+    display: flex; align-items: center; padding: 10px 20px; font-size: 13px;
+    color: #555; cursor: pointer; transition: all 0.15s; border-left: 3px solid transparent;
+  }
+  .sidebar .menu-item:hover { background: #F5F7FA; color: #2B579A; }
+  .sidebar .menu-item.active { background: #EEF2FF; color: #2B579A; border-left-color: #2B579A; font-weight: 600; }
+  .sidebar .menu-item .icon { width: 18px; height: 18px; margin-right: 10px; fill: currentColor; opacity: 0.7; }
+  .sidebar .menu-item .badge {
+    margin-left: auto; background: #FF4D4F; color: #fff; font-size: 10px;
+    padding: 1px 6px; border-radius: 10px; font-weight: 600;
+  }
+
+  /* ===== Main Content ===== */
+  .main { margin-left: 200px; margin-top: 56px; padding: 24px; min-height: calc(100vh - 56px); }
+
+  /* ===== Page: Dashboard ===== */
+  .page { display: none; }
+  .page.active { display: block; }
+  .page-title { font-size: 18px; font-weight: 700; color: #222; margin-bottom: 20px; }
+
+  /* Stats Cards */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .stat-card {
+    background: #fff; border-radius: 8px; padding: 20px; border: 1px solid #E8E8E8;
+  }
+  .stat-card .label { font-size: 12px; color: #999; margin-bottom: 8px; }
+  .stat-card .value { font-size: 28px; font-weight: 700; color: #222; }
+  .stat-card .value .unit { font-size: 13px; color: #999; font-weight: 400; margin-left: 2px; }
+  .stat-card .change { font-size: 11px; margin-top: 6px; }
+  .stat-card .change.up { color: #52C41A; }
+  .stat-card .change.down { color: #FF4D4F; }
+  .stat-card.highlight { background: #2B579A; border-color: #2B579A; }
+  .stat-card.highlight .label, .stat-card.highlight .value, .stat-card.highlight .unit { color: #fff; }
+  .stat-card.highlight .change { color: rgba(255,255,255,0.8); }
+
+  /* Chart placeholder */
+  .chart-row { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 24px; }
+  .chart-card {
+    background: #fff; border-radius: 8px; padding: 20px; border: 1px solid #E8E8E8;
+  }
+  .chart-card .chart-title { font-size: 14px; font-weight: 600; color: #222; margin-bottom: 16px; }
+  .bar-chart { display: flex; align-items: flex-end; gap: 12px; height: 160px; padding-top: 10px; }
+  .bar-group { flex: 1; display: flex; flex-direction: column; align-items: center; }
+  .bar {
+    width: 36px; border-radius: 4px 4px 0 0; transition: height 0.5s;
+  }
+  .bar.blue { background: linear-gradient(180deg, #4A7BD4, #2B579A); }
+  .bar.green { background: linear-gradient(180deg, #73D13D, #52C41A); }
+  .bar-label { font-size: 10px; color: #999; margin-top: 6px; }
+  .bar-value { font-size: 10px; color: #666; margin-bottom: 4px; font-weight: 600; }
+
+  /* Donut chart */
+  .donut-container { display: flex; align-items: center; justify-content: center; gap: 20px; padding: 10px 0; }
+  .donut {
+    width: 120px; height: 120px; border-radius: 50%; position: relative;
+    background: conic-gradient(#2B579A 0% 35%, #4A7BD4 35% 60%, #73D13D 60% 80%, #FFC53D 80% 92%, #FF4D4F 92% 100%);
+  }
+  .donut::after {
+    content: ""; position: absolute; top: 20px; left: 20px; right: 20px; bottom: 20px;
+    background: #fff; border-radius: 50%;
+  }
+  .donut-legend { font-size: 11px; }
+  .donut-legend .item { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .donut-legend .dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  /* ===== Page: Ticket List ===== */
+  .filter-bar {
+    background: #fff; border-radius: 8px; padding: 16px 20px; border: 1px solid #E8E8E8;
+    margin-bottom: 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .filter-bar select, .filter-bar input {
+    padding: 6px 12px; border: 1px solid #D9D9D9; border-radius: 4px; font-size: 12px;
+    color: #333; background: #fff; outline: none;
+  }
+  .filter-bar select:focus, .filter-bar input:focus { border-color: #2B579A; }
+  .filter-bar .btn {
+    padding: 6px 16px; border-radius: 4px; font-size: 12px; cursor: pointer;
+    border: 1px solid #D9D9D9; background: #fff; color: #333; transition: all 0.15s;
+  }
+  .filter-bar .btn-primary { background: #2B579A; color: #fff; border-color: #2B579A; }
+  .filter-bar .btn-primary:hover { background: #3A6BC5; }
+
+  .ticket-table {
+    background: #fff; border-radius: 8px; border: 1px solid #E8E8E8; overflow: hidden;
+  }
+  .ticket-table table { width: 100%; border-collapse: collapse; }
+  .ticket-table th {
+    background: #FAFAFA; padding: 12px 16px; font-size: 12px; color: #666;
+    font-weight: 600; text-align: left; border-bottom: 1px solid #E8E8E8;
+  }
+  .ticket-table td {
+    padding: 12px 16px; font-size: 12px; color: #444; border-bottom: 1px solid #F0F0F0;
+  }
+  .ticket-table tr:hover td { background: #FAFBFF; }
+  .status-tag {
+    display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 11px; font-weight: 500;
+  }
+  .status-tag.pending { background: #FFF7E6; color: #FA8C16; }
+  .status-tag.processing { background: #E6F7FF; color: #1890FF; }
+  .status-tag.done { background: #F6FFED; color: #52C41A; }
+  .status-tag.rejected { background: #FFF1F0; color: #FF4D4F; }
+  .priority-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; }
+  .priority-dot.high { background: #FF4D4F; }
+  .priority-dot.medium { background: #FA8C16; }
+  .priority-dot.low { background: #52C41A; }
+  .ticket-table .actions a { color: #2B579A; text-decoration: none; margin-right: 12px; font-size: 12px; }
+  .ticket-table .actions a:hover { text-decoration: underline; }
+  .pagination { display: flex; justify-content: flex-end; padding: 12px 16px; gap: 4px; }
+  .pagination .pg {
+    padding: 4px 10px; border: 1px solid #D9D9D9; border-radius: 3px; font-size: 12px;
+    color: #333; cursor: pointer; background: #fff;
+  }
+  .pagination .pg.active { background: #2B579A; color: #fff; border-color: #2B579A; }
+
+  /* ===== Page: Create Ticket ===== */
+  .form-card {
+    background: #fff; border-radius: 8px; padding: 24px; border: 1px solid #E8E8E8; max-width: 720px;
+  }
+  .form-group { margin-bottom: 20px; }
+  .form-group label { display: block; font-size: 13px; font-weight: 600; color: #333; margin-bottom: 6px; }
+  .form-group label .required { color: #FF4D4F; margin-left: 2px; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%; padding: 8px 12px; border: 1px solid #D9D9D9; border-radius: 4px;
+    font-size: 13px; color: #333; outline: none; font-family: inherit;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #2B579A; }
+  .form-group textarea { height: 100px; resize: vertical; }
+  .form-group .hint { font-size: 11px; color: #999; margin-top: 4px; }
+  .form-actions { display: flex; gap: 12px; margin-top: 24px; }
+  .form-actions .btn {
+    padding: 8px 24px; border-radius: 4px; font-size: 13px; cursor: pointer;
+    border: 1px solid #D9D9D9; background: #fff; color: #333;
+  }
+  .form-actions .btn-primary { background: #2B579A; color: #fff; border-color: #2B579A; }
+  .form-actions .btn-primary:hover { background: #3A6BC5; }
+
+  /* ===== Page: Template ===== */
+  .template-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .template-card {
+    background: #fff; border-radius: 8px; padding: 20px; border: 1px solid #E8E8E8;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .template-card:hover { border-color: #2B579A; box-shadow: 0 2px 8px rgba(43,87,154,0.12); }
+  .template-card .tpl-name { font-size: 14px; font-weight: 600; color: #222; margin-bottom: 6px; }
+  .template-card .tpl-desc { font-size: 12px; color: #888; line-height: 1.6; margin-bottom: 12px; }
+  .template-card .tpl-meta { font-size: 11px; color: #BBB; }
+  .template-card .tpl-meta span { margin-right: 12px; }
+  .template-card .use-btn {
+    display: inline-block; padding: 4px 16px; background: #2B579A; color: #fff;
+    border-radius: 4px; font-size: 12px; text-decoration: none;
+  }
+
+  /* ===== Page: Settings ===== */
+  .settings-section { background: #fff; border-radius: 8px; padding: 24px; border: 1px solid #E8E8E8; margin-bottom: 16px; }
+  .settings-section h3 { font-size: 14px; font-weight: 600; color: #222; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid #F0F0F0; }
+  .settings-row { display: flex; align-items: center; padding: 10px 0; border-bottom: 1px solid #FAFAFA; }
+  .settings-row:last-child { border-bottom: none; }
+  .settings-row .s-label { width: 160px; font-size: 13px; color: #555; }
+  .settings-row .s-input { flex: 1; }
+  .settings-row .s-input input { width: 300px; padding: 6px 12px; border: 1px solid #D9D9D9; border-radius: 4px; font-size: 12px; }
+  .toggle { width: 40px; height: 22px; border-radius: 11px; background: #D9D9D9; position: relative; cursor: pointer; transition: background 0.2s; }
+  .toggle.on { background: #2B579A; }
+  .toggle::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px;
+    border-radius: 50%; background: #fff; transition: left 0.2s;
+  }
+  .toggle.on::after { left: 20px; }
+
+  /* ===== Watermark ===== */
+  .watermark {
+    position: fixed; bottom: 16px; right: 16px; background: rgba(43,87,154,0.08);
+    padding: 8px 16px; border-radius: 6px; font-size: 11px; color: #2B579A; z-index: 50;
+  }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 1200px) {
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .chart-row { grid-template-columns: 1fr; }
+    .template-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- Top Navigation -->
+<nav class="top-nav">
+  <div class="logo">WorkFlow Pro <span>工单管理系统 V2.0</span></div>
+  <div class="nav-links">
+    <a href="#" onclick="showPage('dashboard')" class="active" id="nav-dashboard">工作台</a>
+    <a href="#" onclick="showPage('tickets')" id="nav-tickets">工单管理</a>
+    <a href="#" onclick="showPage('create')" id="nav-create">创建工单</a>
+    <a href="#" onclick="showPage('templates')" id="nav-templates">工单模板</a>
+    <a href="#" onclick="showPage('settings')" id="nav-settings">系统设置</a>
+  </div>
+  <div class="user-info">
+    <span class="avatar">李</span>
+    李轩 | 产品部
+  </div>
+</nav>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="menu-group">
+    <div class="menu-label">工作台</div>
+    <div class="menu-item active" onclick="showPage('dashboard')" id="side-dashboard">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+      数据看板
+    </div>
+  </div>
+  <div class="menu-group">
+    <div class="menu-label">工单管理</div>
+    <div class="menu-item" onclick="showPage('tickets')" id="side-tickets">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm-1 7V3.5L18.5 9H13zM6 20V4h5v7h7v9H6z"/></svg>
+      工单列表
+      <span class="badge">12</span>
+    </div>
+    <div class="menu-item" onclick="showPage('create')" id="side-create">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+      创建工单
+    </div>
+    <div class="menu-item" onclick="showPage('templates')" id="side-templates">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12z"/></svg>
+      工单模板
+    </div>
+  </div>
+  <div class="menu-group">
+    <div class="menu-label">系统</div>
+    <div class="menu-item" onclick="showPage('settings')" id="side-settings">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.49.49 0 00-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 00-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 00-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1112 8.4a3.6 3.6 0 010 7.2z"/></svg>
+      系统设置
+    </div>
+  </div>
+</aside>
+
+<!-- Main Content -->
+<main class="main">
+
+  <!-- Page 1: Dashboard -->
+  <div class="page active" id="page-dashboard">
+    <div class="page-title">数据看板</div>
+    <div class="stats-row">
+      <div class="stat-card highlight">
+        <div class="label">本月工单总量</div>
+        <div class="value">1,286</div>
+        <div class="change up">较上月 +12.3%</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">平均处理时长</div>
+        <div class="value">31<span class="unit">小时</span></div>
+        <div class="change up">较上月 -35.4% (优化后)</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">按时完成率</div>
+        <div class="value">87.2<span class="unit">%</span></div>
+        <div class="change up">较上月 +5.8%</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">用户满意度</div>
+        <div class="value">4.1<span class="unit">/5</span></div>
+        <div class="change up">较上月 +0.9</div>
+      </div>
+    </div>
+
+    <div class="chart-row">
+      <div class="chart-card">
+        <div class="chart-title">各部门工单量趋势（近6个月）</div>
+        <div class="bar-chart">
+          <div class="bar-group"><div class="bar-value">156</div><div class="bar blue" style="height:78px"></div><div class="bar-label">1月</div></div>
+          <div class="bar-group"><div class="bar-value">189</div><div class="bar blue" style="height:95px"></div><div class="bar-label">2月</div></div>
+          <div class="bar-group"><div class="bar-value">203</div><div class="bar blue" style="height:101px"></div><div class="bar-label">3月</div></div>
+          <div class="bar-group"><div class="bar-value">178</div><div class="bar blue" style="height:89px"></div><div class="bar-label">4月</div></div>
+          <div class="bar-group"><div class="bar-value">221</div><div class="bar blue" style="height:110px"></div><div class="bar-label">5月</div></div>
+          <div class="bar-group"><div class="bar-value">245</div><div class="bar green" style="height:122px"></div><div class="bar-label">6月</div></div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">工单类型分布</div>
+        <div class="donut-container">
+          <div class="donut"></div>
+          <div class="donut-legend">
+            <div class="item"><span class="dot" style="background:#2B579A"></span> 设备报修 35%</div>
+            <div class="item"><span class="dot" style="background:#4A7BD4"></span> 行政事务 25%</div>
+            <div class="item"><span class="dot" style="background:#73D13D"></span> IT支持 20%</div>
+            <div class="item"><span class="dot" style="background:#FFC53D"></span> 用药咨询 12%</div>
+            <div class="item"><span class="dot" style="background:#FF4D4F"></span> 其他 8%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">分类处理时长对比（优化前 vs 优化后）</div>
+      <div style="display:flex;gap:40px;padding:10px 0;align-items:flex-end;">
+        <div style="text-align:center">
+          <div style="font-size:12px;color:#999;margin-bottom:8px;">设备报修</div>
+          <div style="display:flex;gap:12px;align-items:flex-end;justify-content:center;">
+            <div style="text-align:center"><div style="width:40px;height:110px;background:#FFC53D;border-radius:4px 4px 0 0"></div><div style="font-size:10px;color:#999;margin-top:4px">优化前</div><div style="font-size:10px;color:#666;font-weight:600">72h</div></div>
+            <div style="text-align:center"><div style="width:40px;height:48px;background:#52C41A;border-radius:4px 4px 0 0"></div><div style="font-size:10px;color:#999;margin-top:4px">优化后</div><div style="font-size:10px;color:#666;font-weight:600">31h</div></div>
+          </div>
+        </div>
+        <div style="text-align:center">
+          <div style="font-size:12px;color:#999;margin-bottom:8px;">行政事务</div>
+          <div style="display:flex;gap:12px;align-items:flex-end;justify-content:center;">
+            <div style="text-align:center"><div style="width:40px;height:48px;background:#FFC53D;border-radius:4px 4px 0 0"></div><div style="font-size:10px;color:#999;margin-top:4px">优化前</div><div style="font-size:10px;color:#666;font-weight:600">31h</div></div>
+            <div style="text-align:center"><div style="width:40px;height:22px;background:#52C41A;border-radius:4px 4px 0 0"></div><div style="font-size:10px;color:#999;margin-top:4px">优化后</div><div style="font-size:10px;color:#666;font-weight:600">14h</div></div>
+          </div>
+        </div>
+        <div style="text-align:center">
+          <div style="font-size:12px;color:#999;margin-bottom:8px;">IT支持</div>
+          <div style="display:flex;gap:12px;align-items:flex-end;justify-content:center;">
+            <div style="text-align:center"><div style="width:40px;height:62px;background:#FFC53D;border-radius:4px 4px 0 0"></div><div style="font-size:10px;color:#999;margin-top:4px">优化前</div><div style="font-size:10px;color:#666;font-weight:600">40h</div></div>
+            <div style="text-align:center"><div style="width:40px;height:28px;background:#52C41A;border-radius:4px 4px 0 0"></div><div style="font-size:10px;color:#999;margin-top:4px">优化后</div><div style="font-size:10px;color:#666;font-weight:600">18h</div></div>
+          </div>
+        </div>
+        <div style="text-align:center">
+          <div style="font-size:12px;color:#999;margin-bottom:8px;">用药咨询</div>
+          <div style="display:flex;gap:12px;align-items:flex-end;justify-content:center;">
+            <div style="text-align:center"><div style="width:40px;height:36px;background:#FFC53D;border-radius:4px 4px 0 0"></div><div style="font-size:10px;color:#999;margin-top:4px">优化前</div><div style="font-size:10px;color:#666;font-weight:600">24h</div></div>
+            <div style="text-align:center"><div style="width:40px;height:16px;background:#52C41A;border-radius:4px 4px 0 0"></div><div style="font-size:10px;color:#999;margin-top:4px">优化后</div><div style="font-size:10px;color:#666;font-weight:600">10h</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Page 2: Ticket List -->
+  <div class="page" id="page-tickets">
+    <div class="page-title">工单管理</div>
+    <div class="filter-bar">
+      <select><option>全部状态</option><option>待处理</option><option>处理中</option><option>已完成</option><option>已驳回</option></select>
+      <select><option>全部类型</option><option>设备报修</option><option>行政事务</option><option>IT支持</option><option>用药咨询</option></select>
+      <select><option>全部优先级</option><option>高</option><option>中</option><option>低</option></select>
+      <input type="text" placeholder="搜索工单编号或标题..." style="width:200px">
+      <button class="btn btn-primary">查询</button>
+      <button class="btn">重置</button>
+    </div>
+    <div class="ticket-table">
+      <table>
+        <thead>
+          <tr><th>工单编号</th><th>标题</th><th>类型</th><th>优先级</th><th>提交人</th><th>状态</th><th>创建时间</th><th>操作</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>WO-20250601</td><td>3号车间空调制冷异常</td><td>设备报修</td><td><span class="priority-dot high"></span>高</td><td>张伟</td><td><span class="status-tag processing">处理中</span></td><td>2025-06-01 09:30</td><td class="actions"><a href="#">查看</a><a href="#">跟进</a></td></tr>
+          <tr><td>WO-20250602</td><td>办公用品采购申请</td><td>行政事务</td><td><span class="priority-dot low"></span>低</td><td>李娜</td><td><span class="status-tag done">已完成</span></td><td>2025-06-01 10:15</td><td class="actions"><a href="#">查看</a></td></tr>
+          <tr><td>WO-20250603</td><td>OA系统登录异常</td><td>IT支持</td><td><span class="priority-dot high"></span>高</td><td>王磊</td><td><span class="status-tag pending">待处理</span></td><td>2025-06-01 11:00</td><td class="actions"><a href="#">查看</a><a href="#">处理</a></td></tr>
+          <tr><td>WO-20250604</td><td>药品库存盘点差异</td><td>用药咨询</td><td><span class="priority-dot medium"></span>中</td><td>赵敏</td><td><span class="status-tag processing">处理中</span></td><td>2025-06-01 14:20</td><td class="actions"><a href="#">查看</a><a href="#">跟进</a></td></tr>
+          <tr><td>WO-20250605</td><td>会议室投影仪故障</td><td>设备报修</td><td><span class="priority-dot medium"></span>中</td><td>刘芳</td><td><span class="status-tag rejected">已驳回</span></td><td>2025-06-02 08:45</td><td class="actions"><a href="#">查看</a><a href="#">重新提交</a></td></tr>
+          <tr><td>WO-20250606</td><td>新员工工位网络配置</td><td>IT支持</td><td><span class="priority-dot low"></span>低</td><td>陈浩</td><td><span class="status-tag done">已完成</span></td><td>2025-06-02 09:30</td><td class="actions"><a href="#">查看</a></td></tr>
+          <tr><td>WO-20250607</td><td>仓库温控设备检修</td><td>设备报修</td><td><span class="priority-dot high"></span>高</td><td>孙丽</td><td><span class="status-tag pending">待处理</span></td><td>2025-06-02 10:00</td><td class="actions"><a href="#">查看</a><a href="#">处理</a></td></tr>
+          <tr><td>WO-20250608</td><td>员工考勤数据异常</td><td>行政事务</td><td><span class="priority-dot medium"></span>中</td><td>周杰</td><td><span class="status-tag processing">处理中</span></td><td>2025-06-02 13:45</td><td class="actions"><a href="#">查看</a><a href="#">跟进</a></td></tr>
+        </tbody>
+      </table>
+      <div class="pagination">
+        <span class="pg">&lt;</span>
+        <span class="pg active">1</span>
+        <span class="pg">2</span>
+        <span class="pg">3</span>
+        <span class="pg">...</span>
+        <span class="pg">12</span>
+        <span class="pg">&gt;</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Page 3: Create Ticket -->
+  <div class="page" id="page-create">
+    <div class="page-title">创建工单</div>
+    <div class="form-card">
+      <div class="form-group">
+        <label>工单标题 <span class="required">*</span></label>
+        <input type="text" placeholder="请简要描述工单内容">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="form-group">
+          <label>工单类型 <span class="required">*</span></label>
+          <select><option>请选择工单类型</option><option>设备报修</option><option>行政事务</option><option>IT支持</option><option>用药咨询</option></select>
+        </div>
+        <div class="form-group">
+          <label>优先级 <span class="required">*</span></label>
+          <select><option>请选择优先级</option><option>高 - 紧急处理</option><option>中 - 正常处理</option><option>低 - 空闲处理</option></select>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="form-group">
+          <label>处理人</label>
+          <select><option>请选择处理人</option><option>张工 - 设备组</option><option>李工 - IT组</option><option>王主管 - 行政部</option></select>
+        </div>
+        <div class="form-group">
+          <label>截止日期</label>
+          <input type="date">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>详细描述 <span class="required">*</span></label>
+        <textarea placeholder="请详细描述问题现象、发生时间、影响范围等信息"></textarea>
+        <div class="hint">支持文字描述，也可在工单创建后上传附件（图片、文档等）</div>
+      </div>
+      <div class="form-group">
+        <label>使用模板快速填充</label>
+        <select><option>不使用模板</option><option>设备报修标准模板</option><option>IT故障报修模板</option><option>行政申请通用模板</option></select>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" onclick="alert('工单已提交（原型演示）')">提交工单</button>
+        <button class="btn">保存草稿</button>
+        <button class="btn">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Page 4: Templates -->
+  <div class="page" id="page-templates">
+    <div class="page-title">工单模板管理</div>
+    <div style="margin-bottom:16px;">
+      <button class="btn btn-primary" style="padding:8px 20px;border-radius:4px;font-size:13px;cursor:pointer;background:#2B579A;color:#fff;border:1px solid #2B579A;">+ 新建模板</button>
+    </div>
+    <div class="template-grid">
+      <div class="template-card">
+        <div class="tpl-name">设备报修标准模板</div>
+        <div class="tpl-desc">适用于设备故障、异常报修场景，预填设备编号、故障类型、紧急程度等字段，支持图片上传。</div>
+        <div class="tpl-meta"><span>创建人：李轩</span><span>使用次数：156</span></div>
+        <br><a href="#" class="use-btn" onclick="showPage('create')">使用模板</a>
+      </div>
+      <div class="template-card">
+        <div class="tpl-name">IT故障报修模板</div>
+        <div class="tpl-desc">适用于IT系统故障报修，预填系统名称、错误截图、复现步骤等字段，便于IT组快速定位问题。</div>
+        <div class="tpl-meta"><span>创建人：李轩</span><span>使用次数：89</span></div>
+        <br><a href="#" class="use-btn" onclick="showPage('create')">使用模板</a>
+      </div>
+      <div class="template-card">
+        <div class="tpl-name">行政申请通用模板</div>
+        <div class="tpl-desc">适用于办公用品采购、会议室预约、车辆申请等行政类需求，预填申请事由、预算金额等字段。</div>
+        <div class="tpl-meta"><span>创建人：王主管</span><span>使用次数：203</span></div>
+        <br><a href="#" class="use-btn" onclick="showPage('create')">使用模板</a>
+      </div>
+      <div class="template-card">
+        <div class="tpl-name">药品库存异常模板</div>
+        <div class="tpl-desc">适用于药品库存盘点差异、过期药品处理等场景，预填药品名称、批号、差异数量等字段。</div>
+        <div class="tpl-meta"><span>创建人：李轩</span><span>使用次数：67</span></div>
+        <br><a href="#" class="use-btn" onclick="showPage('create')">使用模板</a>
+      </div>
+      <div class="template-card">
+        <div class="tpl-name">安全巡检报告模板</div>
+        <div class="tpl-desc">适用于定期安全巡检结果上报，预填巡检区域、隐患等级、整改建议等字段。</div>
+        <div class="tpl-meta"><span>创建人：张工</span><span>使用次数：45</span></div>
+        <br><a href="#" class="use-btn" onclick="showPage('create')">使用模板</a>
+      </div>
+      <div class="template-card">
+        <div class="tpl-name">客户投诉处理模板</div>
+        <div class="tpl-desc">适用于客户投诉工单，预填投诉来源、投诉内容、期望解决方案等字段。</div>
+        <div class="tpl-meta"><span>创建人：王主管</span><span>使用次数：112</span></div>
+        <br><a href="#" class="use-btn" onclick="showPage('create')">使用模板</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Page 5: Settings -->
+  <div class="page" id="page-settings">
+    <div class="page-title">系统设置</div>
+    <div class="settings-section">
+      <h3>审批流程配置</h3>
+      <div class="settings-row">
+        <div class="s-label">审批层级</div>
+        <div class="s-input"><select><option>一级审批（部门主管）</option><option>二级审批（部门主管 + 分管领导）</option><option>三级审批（部门主管 + 分管领导 + 总经理）</option></select></div>
+      </div>
+      <div class="settings-row">
+        <div class="s-label">自动分配工单</div>
+        <div class="s-input"><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+      </div>
+      <div class="settings-row">
+        <div class="s-label">超时自动升级</div>
+        <div class="s-input"><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+      </div>
+      <div class="settings-row">
+        <div class="s-label">超时时长阈值</div>
+        <div class="s-input"><input type="number" value="48" style="width:80px"> <span style="font-size:12px;color:#999;margin-left:4px">小时</span></div>
+      </div>
+    </div>
+    <div class="settings-section">
+      <h3>通知设置</h3>
+      <div class="settings-row">
+        <div class="s-label">工单状态变更通知</div>
+        <div class="s-input"><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+      </div>
+      <div class="settings-row">
+        <div class="s-label">超时预警通知</div>
+        <div class="s-input"><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+      </div>
+      <div class="settings-row">
+        <div class="s-label">每日工单汇总</div>
+        <div class="s-input"><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+      </div>
+    </div>
+    <div class="settings-section">
+      <h3>权限管理</h3>
+      <div class="settings-row">
+        <div class="s-label">角色权限粒度</div>
+        <div class="s-input"><select><option>菜单级别（控制页面访问）</option><option>按钮级别（控制操作权限）</option><option>数据级别（控制数据可见范围）</option></select></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Watermark -->
+<div class="watermark">产品原型演示 | 李轩 | 太原理工大学 | 软件工程</div>
+
+<script>
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+  document.querySelectorAll('.sidebar .menu-item').forEach(m => m.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+  document.getElementById('side-' + name).classList.add('active');
+}
+</script>
+</body>
+</html>
